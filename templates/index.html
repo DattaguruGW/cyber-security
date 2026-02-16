@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Phishing Detection System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #050810;
+      --bg-card: rgba(13, 18, 28, 0.75);
+      --bg-input: rgba(10, 14, 22, 0.9);
+      --border: rgba(83, 155, 245, 0.15);
+      --border-bright: rgba(83, 155, 245, 0.35);
+      --text: #f0f4f8;
+      --text-muted: #8b95a5;
+      --accent: #58a6ff;
+      --accent-dim: rgba(88, 166, 255, 0.2);
+      --safe: #3fb950;
+      --safe-dim: rgba(63, 185, 80, 0.2);
+      --phishing: #f85149;
+      --phishing-dim: rgba(248, 81, 73, 0.2);
+      --warn: #d29922;
+      --warn-dim: rgba(210, 153, 34, 0.2);
+      --radius: 20px;
+      --radius-sm: 12px;
+      --radius-pill: 999px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'DM Sans', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(1.5rem, 5vw, 3rem) 1rem;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* ==================== BACKGROUND DESIGN ==================== */
+    .bg {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    /* Base mesh gradient */
+    .bg-base {
+      position: absolute;
+      inset: 0;
+      background: 
+        radial-gradient(ellipse 120% 80% at 50% -10%, rgba(88, 166, 255, 0.18) 0%, transparent 50%),
+        radial-gradient(ellipse 80% 60% at 100% 50%, rgba(88, 166, 255, 0.08) 0%, transparent 45%),
+        radial-gradient(ellipse 70% 50% at 0% 80%, rgba(56, 139, 253, 0.06) 0%, transparent 40%),
+        radial-gradient(ellipse 60% 40% at 50% 100%, rgba(83, 155, 245, 0.05) 0%, transparent 35%);
+      animation: meshPulse 12s ease-in-out infinite alternate;
+    }
+    @keyframes meshPulse {
+      0% { opacity: 0.8; transform: scale(1); }
+      100% { opacity: 1; transform: scale(1.05); }
+    }
+    /* Perspective grid (floor) */
+    .bg-grid {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 100%;
+      background: 
+        linear-gradient(rgba(88, 166, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(88, 166, 255, 0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+      transform: perspective(400px) rotateX(60deg) scale(1.5);
+      transform-origin: 50% 100%;
+      animation: gridDrift 30s linear infinite;
+    }
+    @keyframes gridDrift {
+      0% { background-position: 0 0; }
+      100% { background-position: 60px 60px; }
+    }
+    /* Corner frames (cyber L-shapes) */
+    .bg-corners {
+      position: absolute;
+      inset: 0;
+    }
+    .bg-corners::before,
+    .bg-corners::after {
+      content: '';
+      position: absolute;
+      width: 120px;
+      height: 120px;
+      border: 1px solid rgba(88, 166, 255, 0.12);
+      border-right: none;
+      border-bottom: none;
+      top: 24px;
+      left: 24px;
+      animation: cornerPulse 4s ease-in-out infinite;
+    }
+    .bg-corners::after {
+      left: auto;
+      right: 24px;
+      border-left: none;
+      border-right: 1px solid rgba(88, 166, 255, 0.12);
+    }
+    @keyframes cornerPulse {
+      0%, 100% { opacity: 0.6; }
+      50% { opacity: 1; }
+    }
+    /* Horizontal glow lines */
+    .bg-lines {
+      position: absolute;
+      inset: 0;
+      background: 
+        linear-gradient(90deg, transparent 0%, rgba(88, 166, 255, 0.06) 50%, transparent 100%);
+      background-size: 100% 33.33%;
+      background-position: 0 0, 0 33.33%, 0 66.66%;
+      animation: lineShift 8s ease-in-out infinite;
+    }
+    @keyframes lineShift {
+      0%, 100% { opacity: 0.5; }
+      50% { opacity: 1; }
+    }
+    /* Floating orbs */
+    .bg-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(80px);
+      animation: orbMove 20s ease-in-out infinite;
+    }
+    .bg-orb-1 { width: 320px; height: 320px; background: rgba(88, 166, 255, 0.15); top: -10%; left: -5%; animation-delay: 0s; }
+    .bg-orb-2 { width: 240px; height: 240px; background: rgba(56, 139, 253, 0.12); top: 50%; right: -8%; animation-delay: -7s; }
+    .bg-orb-3 { width: 200px; height: 200px; background: rgba(83, 155, 245, 0.1); bottom: -5%; left: 20%; animation-delay: -14s; }
+    @keyframes orbMove {
+      0%, 100% { transform: translate(0, 0) scale(1); }
+      33% { transform: translate(40px, -30px) scale(1.1); }
+      66% { transform: translate(-30px, 20px) scale(0.9); }
+    }
+    /* Vignette */
+    .bg-vignette {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse 80% 80% at 50% 50%, transparent 40%, rgba(0, 0, 0, 0.5) 100%);
+      pointer-events: none;
+    }
+    /* Scan line */
+    .bg-scan {
+      position: fixed;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(88, 166, 255, 0.7), transparent);
+      box-shadow: 0 0 24px 4px rgba(88, 166, 255, 0.25);
+      z-index: 1;
+      pointer-events: none;
+      animation: scan 5s ease-in-out infinite;
+    }
+    @keyframes scan {
+      0%, 100% { top: 0; opacity: 0.3; }
+      50% { top: 100%; opacity: 1; }
+    }
+    /* Dot pattern overlay */
+    .bg-dots {
+      position: absolute;
+      inset: 0;
+      background-image: radial-gradient(rgba(88, 166, 255, 0.08) 1px, transparent 1px);
+      background-size: 24px 24px;
+      animation: dotsOpacity 6s ease-in-out infinite;
+    }
+    @keyframes dotsOpacity {
+      0%, 100% { opacity: 0.5; }
+      50% { opacity: 1; }
+    }
+
+    /* ==================== UI LAYOUT ==================== */
+    .container {
+      width: 100%;
+      max-width: 620px;
+      position: relative;
+      z-index: 2;
+    }
+
+    /* ----- Header ----- */
+    .header {
+      text-align: center;
+      margin-bottom: 2rem;
+      opacity: 0;
+      animation: slideUp 0.8s ease 0.1s forwards;
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.35rem 0.85rem;
+      background: var(--bg-card);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      margin-bottom: 1rem;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.2);
+    }
+    .badge::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      background: var(--accent);
+      border-radius: 50%;
+      animation: blink 1.5s ease-in-out infinite;
+    }
+    @keyframes blink {
+      0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(88, 166, 255, 0.4); }
+      50% { opacity: 0.6; }
+    }
+    .logo-wrap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 72px;
+      height: 72px;
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      margin-bottom: 1rem;
+      font-size: 2rem;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(255,255,255,0.03) inset;
+      opacity: 0;
+      animation: logoIn 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.2s forwards;
+    }
+    .logo-wrap:hover {
+      box-shadow: 0 0 40px rgba(88, 166, 255, 0.2), 0 8px 32px rgba(0, 0, 0, 0.3);
+    }
+    @keyframes logoIn {
+      from { opacity: 0; transform: scale(0.8) translateY(-16px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .header h1 {
+      font-size: clamp(1.6rem, 4vw, 2rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      margin-bottom: 0.5rem;
+      opacity: 0;
+      animation: slideUp 0.6s ease 0.35s forwards;
+    }
+    .header p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      line-height: 1.6;
+      max-width: 440px;
+      margin: 0 auto;
+      opacity: 0;
+      animation: slideUp 0.6s ease 0.5s forwards;
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ----- Main card (glass) ----- */
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255,255,255,0.04) inset;
+      opacity: 0;
+      animation: cardIn 0.7s cubic-bezier(0.34, 1.56, 0.64, 1) 0.4s forwards;
+      position: relative;
+      overflow: hidden;
+    }
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(88, 166, 255, 0.3), transparent);
+      opacity: 0.8;
+    }
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(28px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .card label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 0.65rem;
+    }
+    .textarea-wrap { position: relative; }
+    textarea {
+      width: 100%;
+      min-height: 160px;
+      padding: 1rem 1.2rem;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.9rem;
+      line-height: 1.65;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      resize: vertical;
+      transition: border-color 0.25s, box-shadow 0.25s;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2) inset;
+    }
+    textarea::placeholder { color: var(--text-muted); opacity: 0.6; }
+    textarea:hover { border-color: var(--border-bright); }
+    textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-dim), 0 2px 8px rgba(0, 0, 0, 0.2) inset;
+    }
+    .btn-wrap { margin-top: 1.25rem; }
+    .btn {
+      width: 100%;
+      padding: 1rem 1.5rem;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 600;
+      color: #fff;
+      background: linear-gradient(135deg, #388bfd 0%, #2563eb 100%);
+      border: none;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      box-shadow: 0 8px 24px rgba(56, 139, 253, 0.35);
+    }
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 32px rgba(56, 139, 253, 0.45);
+    }
+    .btn:active { transform: translateY(0); }
+
+    /* ----- Result box (verdict UI) ----- */
+    .result-box {
+      margin-top: 1.5rem;
+      padding: 1.25rem 1.5rem;
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      border: 1px solid;
+      opacity: 0;
+      animation: resultIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+    }
+    .result-box .icon-wrap {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.5rem;
+      flex-shrink: 0;
+    }
+    .result-box.phishing {
+      background: var(--phishing-dim);
+      border-color: rgba(248, 81, 73, 0.35);
+      color: #ff7b72;
+    }
+    .result-box.phishing .icon-wrap { background: rgba(248, 81, 73, 0.25); }
+    .result-box.safe {
+      background: var(--safe-dim);
+      border-color: rgba(63, 185, 80, 0.35);
+      color: #56d364;
+    }
+    .result-box.safe .icon-wrap { background: rgba(63, 185, 80, 0.25); }
+    .result-box.error {
+      background: var(--warn-dim);
+      border-color: rgba(210, 153, 34, 0.35);
+      color: #e3b341;
+    }
+    .result-box.error .icon-wrap { background: rgba(210, 153, 34, 0.25); }
+    @keyframes resultIn {
+      from { opacity: 0; transform: translateY(12px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* ----- Flow pipeline (UI) ----- */
+    .flow-card {
+      background: var(--bg-card);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 1.25rem 1.5rem;
+      opacity: 0;
+      animation: slideUp 0.6s ease 0.7s forwards;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.25);
+    }
+    .flow-card .flow-title {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin-bottom: 1rem;
+    }
+    .flow-steps {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 0 0.5rem;
+    }
+    .flow-step {
+      display: inline-flex;
+      align-items: center;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      padding: 0.45rem 0.85rem;
+      background: rgba(88, 166, 255, 0.06);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+    }
+    .flow-step::after {
+      content: '';
+      width: 16px;
+      height: 2px;
+      margin-left: 0.5rem;
+      background: linear-gradient(90deg, rgba(88, 166, 255, 0.35), transparent);
+      border-radius: 1px;
+    }
+    .flow-step:last-child::after { display: none; }
+  </style>
+</head>
+<body>
+  <div class="bg">
+    <div class="bg-base"></div>
+    <div class="bg-grid"></div>
+    <div class="bg-corners"></div>
+    <div class="bg-lines"></div>
+    <div class="bg-orb bg-orb-1"></div>
+    <div class="bg-orb bg-orb-2"></div>
+    <div class="bg-orb bg-orb-3"></div>
+    <div class="bg-vignette"></div>
+    <div class="bg-dots"></div>
+  </div>
+  <div class="bg-scan" aria-hidden="true"></div>
+
+  <div class="container">
+    <header class="header">
+      <div class="badge">AI-Powered</div>
+      <div class="logo-wrap" aria-hidden="true">&#128274;</div>
+      <h1>Phishing Detection</h1>
+      <p>Paste an email or URL below. We analyze it with TF-IDF and Random Forest and show you a verdict.</p>
+    </header>
+
+    <div class="card">
+      <form method="POST" action="/">
+        <label for="email">Email or URL to check</label>
+        <div class="textarea-wrap">
+          <textarea id="email" name="email" placeholder="Paste the full email body or a suspicious link here..." autofocus>{{ email_value|default('', true) }}</textarea>
+        </div>
+        <div class="btn-wrap">
+          <button type="submit" class="btn">Analyze</button>
+        </div>
+      </form>
+
+      {% if result %}
+      <div class="result-box {{ result_type|default('error') }}" role="status">
+        <div class="icon-wrap">
+          {% if (result_type|default('')) == 'phishing' %}&#9888;{% endif %}
+          {% if (result_type|default('')) == 'safe' %}&#9989;{% endif %}
+          {% if (result_type|default('')) == 'error' %}&#9432;{% endif %}
+        </div>
+        <span style="font-weight: 600; font-size: 1.05rem;">{{ result }}</span>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="flow-card">
+      <div class="flow-title">How it works</div>
+      <div class="flow-steps">
+        <span class="flow-step">Input</span>
+        <span class="flow-step">Clean text</span>
+        <span class="flow-step">TF-IDF</span>
+        <span class="flow-step">Random Forest</span>
+        <span class="flow-step">Verdict</span>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
